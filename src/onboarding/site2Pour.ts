@@ -1,4 +1,4 @@
-export type Site2PourChoice = 'quick-lift' | 'high-water';
+export type Site2PourChoice = 'hydraulic-lock';
 
 export interface Site2PourZone {
   readonly id: Site2PourChoice;
@@ -10,28 +10,16 @@ export interface Site2PourZone {
   readonly paintRadius: number;
 }
 
-/**
- * Two intentionally broad Site 2 targets. Both feed the same deterministic
- * hydraulic lock, while their position and water volume make the early lift
- * visibly different. This is a prediction lesson, not a precision test.
- */
+/** One deliberately generous Site 2 target. The opening teaches consequence,
+ * not precision or route comparison: pour once, watch the lock fill, release. */
 export const SITE2_POUR_ZONES: readonly Site2PourZone[] = [
   {
-    id: 'quick-lift',
-    label: 'QUICK LIFT',
-    x: 486,
-    y: 372,
-    width: 48,
-    height: 44,
-    paintRadius: 54,
-  },
-  {
-    id: 'high-water',
-    label: 'HIGH WATER',
-    x: 486,
-    y: 416,
-    width: 48,
-    height: 44,
+    id: 'hydraulic-lock',
+    label: 'FILL',
+    x: 470,
+    y: 370,
+    width: 80,
+    height: 76,
     paintRadius: 66,
   },
 ] as const;

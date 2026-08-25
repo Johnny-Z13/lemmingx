@@ -47,13 +47,14 @@ npm run validate:submission-media
 
 The canonical player build now boots directly into live Site 1. A first-time
 player sees no logo, title screen, level grid, settings decision, or modal
-tutorial. The first instruction is `TAP THE CREW`; a successful tap starts a
-seeded sand → water → timber rescue chain, with the first permanent Salvage and
-Atlas progress banked as it happens.
+tutorial. The first instruction is `TAP A CREW MEMBER TO BREAK THE DAM`; a
+successful tap starts a seeded sand → water → timber rescue chain. Progress is
+banked immediately, but economy and collection counters stay out of onboarding.
 
-- Sites 1–3 form the first Expedition and introduce one verb at a time.
-- Sites 4–10, Workshop, Pause, Atlas, Daily Rescue, and Test Yard stream after
-  the initial playable path.
+- Sites 1–3 are locked one-screen rooms: one crew order, one water pour, then
+  one sand pour. Site 4 introduces scrolling with the already-known Basher.
+- Workshop, Atlas, Daily Rescue, and Test Yard remain hidden until Site 6 is
+  complete, after the opening learning arc.
 - Workshop projects, a forgiving UTC Daily Rescue, a 14-entry Material Atlas,
   and capped away accrual provide independent return hooks.
 - Direct/Vercel launches make no portal SDK or ad request. The same artifact
@@ -132,8 +133,8 @@ Current authority and claim boundaries:
   uses a compact top-right hand/minimise cluster: drag by the hand, or toggle
   the panel without moving the cursor. The canonical player belt keeps restart
   and fast-forward visible on every level for quick retries and solved-route cleanup.
-- Levels 1–2 are locked one-screen rooms with symmetric hatch/exit margins.
-  From Level 3 onward, pan with **arrows**, edge scroll, or **right/middle-drag**;
+- Levels 1–3 are locked one-screen rooms with symmetric hatch/exit margins.
+  From Level 4 onward, pan with **arrows**, edge scroll, or **right/middle-drag**;
   the **minimap** jumps the camera. Start briefly presents the hatch, and the
   first rescue presents the exit before returning camera control.
 - **Traps** (crusher / zapper / chomper) kill one victim, then re-arm.
@@ -148,8 +149,8 @@ Current authority and claim boundaries:
 |---|-------|------------|
 | 1 | First Steps | Bash (optional hatch-queue diggers) |
 | 2 | Float the Way | Pour and level water in a hydraulic lock to lift timber |
-| 3 | Hold the Line | First scrolling map; blocker + bomber or a poured sand ramp |
-| 4 | The Long March | Wide map / camera / multi-bash + a shallow marsh |
+| 3 | Shape the Way | One sand pour turns a wall into a walkable dune |
+| 4 | The Long March | First wide map / camera / multi-bash + a shallow marsh |
 | 5 | Steel Yourself | Dig under steel + a sand spout duning the cap |
 | 6 | Trap House | Traps + a water spout filling the reservoir catwalk |
 | 7 | Trial by Fire | Locked Fire loadout + timber doors + quencher tank |
@@ -159,7 +160,7 @@ Current authority and claim boundaries:
 
 ### Test Yard / Sand Lab
 
-Living-terrain free play from the Workshop after the first Expedition, or
+Living-terrain free play from the Workshop after Site 6, or
 immediately in Dev Sandbox:
 
 | Key | Tool |

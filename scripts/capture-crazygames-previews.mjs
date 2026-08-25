@@ -148,7 +148,7 @@ try {
     if (!gameplay) throw new Error(`Gameplay frame not found for ${format.name}`);
     const canvas = gameplay.locator('#app canvas');
     await canvas.waitFor({ state: 'visible', timeout: 10_000 });
-    await gameplay.locator('body').getByText('TAP THE CREW', { exact: true }).waitFor({ timeout: 10_000 });
+    await gameplay.locator('body').getByText('TAP A CREW MEMBER TO BREAK THE DAM', { exact: true }).waitFor({ timeout: 10_000 });
 
     // The cover is intentionally the opening frame, matching CrazyGames' preview guidance.
     await page.waitForTimeout(700);

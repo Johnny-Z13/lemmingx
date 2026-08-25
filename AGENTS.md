@@ -16,7 +16,7 @@ Modes:
 
 1. **Campaign** — 10 levels, quota + timer, progressive landscape intros.
 2. **Prototype 11/12** — development-only Sandbox slots outside progression.
-3. **Sand Lab** — free-play paint arena (Noita-lite), unlocked after Level 3
+3. **Sand Lab** — free-play paint arena (Noita-lite), unlocked after Level 6
    in the player game and always available in Sandbox.
 
 The current presentation layer includes full role uniforms + matching HUD
@@ -120,8 +120,8 @@ Level 7 signature.
 |---|------|---------|
 | 1 | First Steps | Bash (+ optional hatch-queue diggers) |
 | 2 | Float the Way | Water leveling + hydraulic timber lift |
-| 3 | Hold the Line | First scrolling map; blocker + bomber or sand-ramp charges |
-| 4 | The Long March | Wide level / camera / multi-bash |
+| 3 | Shape the Way | One sand pour turns a wall into a walkable dune |
+| 4 | The Long March | First wide level / camera / multi-bash |
 | 5 | Steel Yourself | Dig under steel + sand debris + a cap-duning emitter |
 | 6 | Trap House | Traps + a timed water spout filling the catwalk reservoir |
 | 7 | Trial by Fire | Locked Fire loadout + timber doors + quencher tank |
@@ -193,9 +193,9 @@ follows at index 12.
 - The canonical player belt keeps restart and fast-forward visible on every
   level. Fast-forward cycles deterministic fixed-tick throughput through
   1×/2×/3×; do not hide either quick control behind progression gates.
-- Player camera policy is progressive: Levels 1–2 are exact 960×540 locked
-  rooms with symmetric hatch/exit margins; Level 3 is the first scrolling map.
-  On Level 3+, Start briefly pans to the hatch and the first `exit` event pans
+- Player camera policy is progressive: Levels 1–3 are exact 960×540 locked
+  rooms with symmetric hatch/exit margins; Level 4 is the first scrolling map.
+  On Level 4+, Start briefly pans to the hatch and the first `exit` event pans
   to the exit, then ordinary pan/zoom/minimap control resumes.
 - Water seeks diagonal lows before laterally equalizing, never paints through
   solid terrain or timber, and renders as a continuous animated surface. Keep

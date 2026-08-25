@@ -1,6 +1,6 @@
 # Swarmwright product and delivery status
 
-Last reconciled: 2026-08-20.
+Last reconciled: 2026-08-24.
 
 ## Decision
 
@@ -19,12 +19,16 @@ The repository must not describe those traffic-dependent outcomes as passed.
 - One production artifact serves direct/Vercel, Poki, and CrazyGames. Runtime
   host detection selects no SDK, Poki v2, or CrazyGames v3; there are no portal
   build variants.
-- A new player lands directly in live Site 1. `TAP THE CREW` is the only opening
-  instruction, and the accepted command causes the real sand → water → timber
-  chain before the first result.
-- Sites 1–3 form the first Expedition. The ten-site campaign, six Workshop
-  projects, 14-entry Atlas, 21 solver-certified Daily configurations, capped
-  away accrual, and Test Yard provide progression and return reasons.
+- A new player lands directly in live Site 1. A gold ring and
+  `TAP A CREW MEMBER TO BREAK THE DAM` identify the only opening action; the
+  accepted command causes the real sand → water → timber chain before the first
+  result.
+- Sites 1–3 are camera-locked one-screen rooms with one safe action each:
+  crew order, water pour, then sand pour. Scrolling begins on Site 4. Workshop,
+  Atlas, Daily, and Test Yard stay hidden until Site 6 is complete. The ten-site
+  campaign, six Workshop projects, 14-entry Atlas, 21 solver-certified Daily
+  configurations, capped away accrual, and Test Yard provide progression and
+  return reasons.
 - Player mode keeps the HUD contextual and hides Sandbox/prototype machinery.
   Local Dev Sandbox remains a development-only diagnostic surface.
 - Progress is written continuously through an incognito-safe versioned save.
@@ -38,7 +42,7 @@ The repository must not describe those traffic-dependent outcomes as passed.
 | One-minute conversion | Small build, direct action, no intro, fast causal payoff | Product-aligned; only Basic Launch traffic can prove 80%+ |
 | Average playtime | Ten Sites, three-Site Expeditions, Workshop, Atlas, Daily, Test Yard | Product-aligned; only Basic Launch traffic can prove 10+ minutes |
 | D1 retention | Continuous save, visible progression, Daily, away change, Atlas gaps | Product-aligned; only Basic Launch traffic can prove 10–15% |
-| Clear onboarding | One verb in Site 1; one terrain prediction in Site 2; route trade-off in Site 3 | Deterministic and screenshot-backed; five-player comprehension remains open |
+| Clear onboarding | One highlighted crew order, one water pour, one sand pour; scrolling begins only after these verbs are learned | Deterministic and screenshot-backed; five-player comprehension remains open |
 | Performance and delivery | Relative paths, streamed later content, portal payload/file checks, deterministic fixed ticks | Internally verified; hosted and low-end hardware evidence remains open |
 | Mobile eligibility | Landscape layout, capability-based device profile, safe-area policy, touch targeting | Automated proxy green; real Vercel/portal iPhone and iPad passes remain open |
 | Original presentation | Clean-room runtime and provenance inventory | Technical boundary green; human name, originality, and commercial-rights review remains open |
@@ -68,13 +72,13 @@ constraint.
 
 ## Verification snapshot
 
-Fresh on 2026-08-20:
+Fresh on 2026-08-24:
 
-- 38 Vitest files / 273 tests pass, including all campaign and Daily solvability
+- 39 Vitest files / 274 tests pass, including all campaign and Daily solvability
   certificates;
 - the production build passes TypeScript and Vite compilation;
-- the portal artifact passes at 30 files / 2,070,107 bytes with SHA-256
-  `53ef69e7b31b16d77edb988b73450bac8799ce9ed7404ab4ba769ecd01c1107d`;
+- the portal artifact passes at 30 files / 2,072,280 bytes with SHA-256
+  `b5a706711d594d4683264d6afe312c4efa721f07428fe5d3aeb1aa24aa25df44`;
 - CrazyGames and Poki compiled SDK lifecycles pass with no premature ad request;
 - the compiled browser journey passes desktop 907×510, Android-class 844×390,
   direct/embedded orientation ownership, denied storage, Workshop, and Test Yard;

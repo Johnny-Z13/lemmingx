@@ -2,45 +2,40 @@ import { Terrain } from '../sim/Terrain';
 import type { LevelDefinition } from '../sim/types';
 
 /**
- * Level 3 — "Hold the Line".
- * Plant a blocker at the wall face and arm a bomber — the crater sprays sand
- * debris that settles. Teaches blocker + bomber (and that bombers cost lives).
- * Alternate: three landscape sand charges poured on the wall settle into a
- * walkable ramp — nobody dies.
+ * Level 3 — "Shape the Way".
+ * One broad sand pour turns the marked dirt wall into loose material. It
+ * slumps into a walkable dune, teaching authored terrain before the campaign
+ * introduces scrolling, sacrifice, or multi-tool combinations.
  */
 export function createLevel3(): LevelDefinition {
-  const terrain = new Terrain(1200, 540, 6);
+  const terrain = new Terrain(960, 540, 6);
 
-  // The first scrolling stage: the wall remains in the opening view, while the
-  // exit sits beyond one screen so camera pan and the minimap become meaningful.
-  // The wall is too tall to step over and thin enough for one crater.
-  terrain.fillRect(0, 430, 1200, 110);
-  terrain.fillRect(560, 400, 8, 30);
+  terrain.fillRect(0, 430, 960, 110);
+  terrain.fillRect(480, 382, 12, 48);
 
   return {
-    name: 'Hold the Line',
-    objective: 'Get at least 6 lemmings through or over the thin wall.',
-    hint: 'Bomb a planted blocker, or pour a sand ramp and tap the blocker again to release.',
-    width: 1200,
+    name: 'Shape the Way',
+    objective: 'Turn the marked dirt wall into a sand ramp.',
+    hint: 'Pour once inside the glow. Loose sand will slump into a path.',
+    width: 960,
     height: 540,
     spawn: { x: 80, y: 406 },
-    exit: { x: 1120, y: 386, width: 40, height: 44 },
+    exit: { x: 860, y: 386, width: 40, height: 44 },
     spawnIntervalMs: 1000,
     totalLemmings: 10,
     releaseRate: 50,
     minReleaseRate: 40,
     maxReleaseRate: 99,
-    targetSaved: 6,
-    timeLimitMs: 240000,
+    targetSaved: 7,
     caSeed: 33,
-    sandEmitRatio: 0.55,
+    sandEmitRatio: 0,
     openToolbox: false,
-    landscape: { sand: 3 },
+    landscape: { sand: 1 },
     skills: {
       climber: 0,
       floater: 0,
-      bomber: 3,
-      blocker: 3,
+      bomber: 0,
+      blocker: 0,
       builder: 0,
       basher: 0,
       miner: 0,

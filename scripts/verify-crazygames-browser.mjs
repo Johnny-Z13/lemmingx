@@ -24,7 +24,7 @@ function collectFailures(page, label) {
 async function waitForColdGameplay(page) {
   const startedAt = performance.now();
   await page.goto(gameUrl, { waitUntil: 'domcontentloaded' });
-  await page.getByText('TAP THE CREW', { exact: true }).waitFor({ timeout: 10_000 });
+  await page.getByText('TAP A CREW MEMBER TO BREAK THE DAM', { exact: true }).waitFor({ timeout: 10_000 });
   return performance.now() - startedAt;
 }
 
@@ -34,7 +34,7 @@ async function waitForEmbeddedGameplay(page) {
   });
   await page.setContent(`<iframe title="Swarmwright" src="${gameUrl}" style="border:0;width:100%;height:100%"></iframe>`);
   const frame = await frameNavigated;
-  await frame.getByText('TAP THE CREW', { exact: true }).waitFor({ timeout: 10_000 });
+  await frame.getByText('TAP A CREW MEMBER TO BREAK THE DAM', { exact: true }).waitFor({ timeout: 10_000 });
   return frame;
 }
 
@@ -92,16 +92,13 @@ try {
     await page.goto(gameUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Continue' }).click();
     const pauseButton = page.locator('.hud__pause');
-    await page.getByRole('button', { name: 'Bomber' }).click();
+    await page.getByRole('button', { name: 'Sand' }).click();
     await page.waitForTimeout(100);
-    invariant(!await pauseButton.evaluate((button) => button.classList.contains('is-active')), 'Selecting Bomber paused the run');
-    await page.getByRole('button', { name: 'Blocker' }).click();
-    await page.waitForTimeout(100);
-    invariant(!await pauseButton.evaluate((button) => button.classList.contains('is-active')), 'Switching skills paused the run');
+    invariant(!await pauseButton.evaluate((button) => button.classList.contains('is-active')), 'Selecting Sand paused the run');
     await pauseButton.click();
     await page.getByRole('heading', { name: 'Options' }).waitFor();
     invariant(failures.length === 0, failures.join('\n'));
-    console.log('PASS live tool selection: switching skills does not pause; Options still does');
+    console.log('PASS live tool selection: choosing Sand does not pause; Options still does');
     await context.close();
   }
 
@@ -271,13 +268,16 @@ try {
       localStorage.setItem('swarmwright.save.v2', JSON.stringify({
         version: 2,
         started: true,
-        currentSite: 3,
+        currentSite: 6,
         salvage: 38,
-        rescuedTotal: 30,
+        rescuedTotal: 60,
         sites: {
           0: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
           1: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
           2: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
+          3: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
+          4: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
+          5: { completed: true, bestSavedPct: 100, bestSavedCount: 10, failures: 0 },
         },
         atlas: ['floodgate', 'water-fall-break', 'wood-rides-water', 'blast'],
         workshop: [],

@@ -3,6 +3,7 @@ import { createLevelAt } from '../src/levels';
 import { DAILY_RESCUES, type DailyVariant } from '../src/meta/catalog';
 import { configureDailyLevel } from '../src/meta/dailyRules';
 import { SITE2_POUR_ZONES } from '../src/onboarding/site2Pour';
+import { SITE3_SAND_ZONE } from '../src/onboarding/site3Sand';
 import { GameSimulation } from '../src/sim/GameSimulation';
 
 const STEP_MS = 16;
@@ -14,13 +15,14 @@ function runDaily(baseSite: number, variant: DailyVariant): GameSimulation {
   let actionA = false;
   let actionB = false;
   let actionC = false;
-  let count = 0;
-  let blockerId: number | null = null;
-  let actionAt = 0;
 
   if (baseSite === 1) {
     const zone = SITE2_POUR_ZONES[0];
     expect(sim.paintLandscape(zone.x + zone.width / 2, zone.y + zone.height / 2, zone.paintRadius, 'water')).toBe(true);
+  }
+  if (baseSite === 2) {
+    const zone = SITE3_SAND_ZONE;
+    expect(sim.paintLandscape(zone.x + zone.width / 2, zone.y + zone.height / 2, zone.paintRadius, 'sand')).toBe(true);
   }
   if (baseSite === 6) {
     expect(sim.paintLandscape(520, 344, 16, 'fire')).toBe(true);
@@ -33,15 +35,6 @@ function runDaily(baseSite: number, variant: DailyVariant): GameSimulation {
     for (const crew of sim.state.lemmings) {
       if (baseSite === 0 && !actionA && crew.state === 'walker' && crew.direction === 1 && crew.x > 286 && crew.x < 300) {
         actionA = sim.assignSkill(crew.id, 'basher');
-      }
-      if (baseSite === 2 && variant !== 'perfect' && !actionA && crew.state === 'walker' && crew.direction === 1 && crew.x > 548 && crew.x < 554) {
-        if (sim.assignSkill(crew.id, 'blocker')) actionA = sim.assignSkill(crew.id, 'bomber');
-      }
-      if (baseSite === 2 && variant === 'perfect' && blockerId === null && crew.state === 'walker' && crew.direction === 1 && crew.x > 520 && crew.x < 530) {
-        if (sim.assignSkill(crew.id, 'blocker')) {
-          blockerId = crew.id;
-          actionAt = sim.state.timeMs;
-        }
       }
       if (baseSite === 3) {
         const walls = [800, 1600, 2400];
@@ -60,15 +53,6 @@ function runDaily(baseSite: number, variant: DailyVariant): GameSimulation {
       }
       if (baseSite === 7 && !actionA && crew.state === 'walker' && crew.direction === 1 && crew.x > 420 && crew.x < 470 && crew.y > 190) {
         actionA = sim.assignSkill(crew.id, 'miner');
-      }
-    }
-
-    if (baseSite === 2 && variant === 'perfect' && blockerId !== null) {
-      if (count < 3 && sim.state.timeMs > actionAt + 200 + count * 400) {
-        if (sim.paintLandscape(564, 392, 16, 'sand')) count += 1;
-      }
-      if (count === 3 && !actionB && sim.state.timeMs > actionAt + 1800) {
-        actionB = sim.assignSkill(blockerId, 'blocker');
       }
     }
   }

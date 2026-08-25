@@ -51,6 +51,7 @@ import { IS_MOBILE_DEVICE } from '../deviceProfile';
 import { heroMoveChargesForLevel, heroMoveControlState, type HeroMovePhase } from '../input/heroMove';
 import type { PauseOptionsOverlay } from '../ui/PauseOptionsOverlay';
 import { SITE2_POUR_ZONES, site2PourZoneAt, type Site2PourChoice } from '../onboarding/site2Pour';
+import { SITE3_SAND_ZONE, isInSite3SandZone } from '../onboarding/site3Sand';
 import { platform } from '../platform/PlatformAdapter';
 import { telemetry } from '../telemetry/Telemetry';
 import type { DailyRescueDefinition } from '../meta/catalog';
@@ -75,6 +76,8 @@ const CAMERA_EVENT_FOCUS_MS = 650;
 const CAMERA_USER_GRACE_MS = 1600;
 const HERO_MOVE_ZOOM = 3.2;
 const HERO_MOVE_BEAT_MS = 650;
+/** Keep progression/economy surfaces out of the opening six-site learning arc. */
+const META_UNLOCK_LEVEL_INDEX = 5;
 
 export class GameScene extends Phaser.Scene {
   private level!: LevelDefinition;
@@ -178,7 +181,7 @@ export class GameScene extends Phaser.Scene {
   private touchOrientationGate?: TouchOrientationGate;
   private firstCommandAccepted = false;
   private site2PourChoice: Site2PourChoice | null = null;
-  private routeChoiceRecorded = false;
+  private site3SandPlaced = false;
   private commandsUsed = 0;
   private lifecycleReason: ResumeReason = 'focus';
   private readonly lifecycle = new FocusLifecycle({
@@ -288,7 +291,16 @@ export class GameScene extends Phaser.Scene {
         this.placeCrew(pointer.worldX, pointer.worldY, this.crewPlacement);
         return;
       }
-      const target = this.findNearestLemming(
+      const openingTarget = IS_PLAYER_EXPERIENCE
+        && this.levelIndex === 0
+        && !this.firstCommandAccepted
+        && pointer.worldX >= 100
+        && pointer.worldX <= 320
+        && pointer.worldY >= 350
+        && pointer.worldY <= 450
+        ? this.firstOnboardingCrew()
+        : null;
+      const target = openingTarget ?? this.findNearestLemming(
         pointer.worldX,
         pointer.worldY,
         this.crewTargetRadiusWorld(),
@@ -435,7 +447,7 @@ export class GameScene extends Phaser.Scene {
             workshopBuilt: save.workshop.length,
             awayHours: away.hours,
             awaySalvage: away.salvageGranted,
-            metaUnlocked: this.progress.get(2).completed,
+            metaUnlocked: this.progress.get(META_UNLOCK_LEVEL_INDEX).completed,
           });
           platform.gameplayStop();
         }
@@ -495,7 +507,7 @@ export class GameScene extends Phaser.Scene {
     cards.push({
       index: SAND_LAB_INDEX,
       name: lab.name ?? 'Sand Lab',
-      unlocked: !IS_PLAYER_EXPERIENCE || this.progress.get(2).completed,
+      unlocked: !IS_PLAYER_EXPERIENCE || this.progress.get(META_UNLOCK_LEVEL_INDEX).completed,
       completed: false,
       bestSavedPct: 0,
       sandLab: true,
@@ -699,10 +711,8 @@ export class GameScene extends Phaser.Scene {
       if (!this.sim.paintLandscape(x, y, zone.paintRadius, brush)) return;
       this.commandsUsed += 1;
       this.site2PourChoice = zone.id;
-      this.routeChoiceRecorded = true;
       this.progress.markStarted();
       telemetry.emitOnce('first_input', { site: 2, tool: 'water' });
-      telemetry.emit('route_choice', { site: 2, route: zone.id });
       this.lastStampX = x;
       this.lastStampY = y;
       this.brush = null;
@@ -710,6 +720,41 @@ export class GameScene extends Phaser.Scene {
       this.sfx.play('assign');
       this.particles.ring(x, y, zone.paintRadius * 0.48, {
         color: [0x6ae1ff, 0xffffff],
+        speed: 0.08,
+        lifeMs: 420,
+        size: 1.8,
+      });
+      return;
+    }
+
+    if (IS_PLAYER_EXPERIENCE && this.levelIndex === 2 && brush === 'sand') {
+      if (this.site3SandPlaced) return;
+      if (!isInSite3SandZone(worldX, worldY)) {
+        telemetry.emit('tool_invalid', { site: 3, tool: 'sand' });
+        this.crewActionFeedback.show('missed-pour', this.animClockMs);
+        this.particles.ring(worldX, worldY, 10, {
+          color: 0xff5b7f,
+          speed: 0.04,
+          lifeMs: 240,
+          size: 1.4,
+        });
+        return;
+      }
+      const zone = SITE3_SAND_ZONE;
+      const x = zone.x + zone.width / 2;
+      const y = zone.y + zone.height / 2;
+      if (!this.sim.paintLandscape(x, y, zone.paintRadius, brush)) return;
+      this.commandsUsed += 1;
+      this.site3SandPlaced = true;
+      this.progress.markStarted();
+      telemetry.emitOnce('first_input', { site: 3, tool: 'sand' });
+      this.lastStampX = x;
+      this.lastStampY = y;
+      this.brush = null;
+      this.painting = false;
+      this.sfx.play('assign');
+      this.particles.ring(x, y, zone.paintRadius * 0.48, {
+        color: [0xffd96b, 0xffffff],
         speed: 0.08,
         lifeMs: 420,
         size: 1.8,
@@ -725,10 +770,6 @@ export class GameScene extends Phaser.Scene {
       if (IS_PLAYER_EXPERIENCE && this.levelIndex < LEVEL_COUNT && !this.dailyRun) {
         this.progress.markStarted();
         telemetry.emitOnce('first_input', { site: this.levelIndex + 1, tool: brush });
-        if (this.levelIndex === 2 && brush === 'sand' && !this.routeChoiceRecorded) {
-          this.routeChoiceRecorded = true;
-          telemetry.emit('route_choice', { site: 3, route: 'lossless-sand' });
-        }
       }
     }
     if (!this.hasOpenToolbox() && this.sim.state.landscape[brush] <= 0) {
@@ -1148,7 +1189,7 @@ export class GameScene extends Phaser.Scene {
       objective: this.dailyRun?.definition.rule ?? this.level.objective ?? `Save ${this.level.targetSaved} crew.`,
       hint: this.dailyRun?.definition.mastery ?? this.level.hint ?? 'Choose a tool, then change the route.',
       hasNextLevel: !this.dailyRun && !this.isLab() && !this.isPrototype() && this.levelIndex < LEVEL_COUNT - 1,
-      showWorkshop: this.progress.get(2).completed,
+      showWorkshop: this.progress.get(META_UNLOCK_LEVEL_INDEX).completed,
       signalLampActive: this.progress.hasProject('signal-lamp'),
       deeperHint: this.deepHintForLevel(),
       freeDeeperHint: !this.dailyRun && this.progress.getSite(this.levelIndex).failures >= 3,
@@ -1209,8 +1250,8 @@ export class GameScene extends Phaser.Scene {
   private planningPrompt(): string | null {
     if (IS_PLAYER_EXPERIENCE && this.planning && this.levelIndex === 1) {
       return this.site2PourChoice === null
-        ? 'Choose one glowing pour and predict how the timber will rise.'
-        : 'The lock is filling. Release the crew when the crossing looks ready.';
+        ? 'Fill the one glowing lock.'
+        : 'The bridge is rising. Release the crew when it reaches the banks.';
     }
     return this.prototypePrompt();
   }
@@ -1220,19 +1261,14 @@ export class GameScene extends Phaser.Scene {
     const feedback = this.crewActionFeedback.current(this.animClockMs);
     if (feedback) return feedback;
     if (this.levelIndex === 0 && !this.firstCommandAccepted && this.sim.state.skills.basher > 0) {
-      return 'TAP THE CREW';
+      return 'TAP A CREW MEMBER TO BREAK THE DAM';
     }
     if (this.levelIndex === 1 && this.planning && this.site2PourChoice === null) {
-      return 'POUR WATER';
+      return 'POUR WATER INTO THE GLOW';
     }
     if (this.levelIndex === 1 && this.planning && this.site2PourChoice !== null) return null;
-    if (this.levelIndex === 2 && this.sim.state.outcome === 'running') {
-      const blocker = this.sim.state.lemmings.find(({ state }) => state === 'blocker');
-      if (!blocker) return 'HOLD THEM — TAP A WALKER NEAR THE WALL';
-      if (this.sim.state.landscape.sand === 0 && blocker.fuseMs === null) {
-        return 'PATH READY — TAP THE BLOCKER AGAIN TO RELEASE';
-      }
-      return 'MAKE A PATH — CHOOSE BOMBER OR SAND';
+    if (this.levelIndex === 2 && !this.site3SandPlaced && this.sim.state.landscape.sand > 0) {
+      return 'POUR SAND ON THE GLOWING WALL';
     }
     return null;
   }
@@ -1312,19 +1348,34 @@ export class GameScene extends Phaser.Scene {
     this.lightGraphics = this.add.graphics().setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
     this.setpieceGraphics = this.add.graphics().setDepth(10);
     if (IS_PLAYER_EXPERIENCE && this.levelIndex === 1) {
-      this.onboardingMarkerLabels = SITE2_POUR_ZONES.map((zone, index) => this.add.text(
+      this.onboardingMarkerLabels = SITE2_POUR_ZONES.map((zone) => this.add.text(
         zone.x + zone.width / 2,
         zone.y + zone.height / 2,
-        index === 0 ? 'FAST' : 'HIGH',
+        zone.label,
         {
           fontFamily: 'ui-sans-serif, system-ui, sans-serif',
           fontSize: '10px',
           fontStyle: 'bold',
-          color: index === 0 ? '#d7f6ff' : '#d9fff0',
+          color: '#d7f6ff',
           stroke: '#061019',
           strokeThickness: 3,
         },
       ).setOrigin(0.5).setDepth(11));
+    } else if (IS_PLAYER_EXPERIENCE && this.levelIndex === 2) {
+      const zone = SITE3_SAND_ZONE;
+      this.onboardingMarkerLabels = [this.add.text(
+        zone.x + zone.width / 2,
+        zone.y + zone.height / 2,
+        'POUR',
+        {
+          fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fff0c4',
+          stroke: '#061019',
+          strokeThickness: 3,
+        },
+      ).setOrigin(0.5).setDepth(11)];
     }
     this.actorGraphics = this.add.graphics().setDepth(21);
     this.crewSpriteRenderer = new CrewSpriteRenderer(this);
@@ -1335,7 +1386,7 @@ export class GameScene extends Phaser.Scene {
     this.crewActionFeedback.reset();
     this.firstCommandAccepted = false;
     this.site2PourChoice = null;
-    this.routeChoiceRecorded = false;
+    this.site3SandPlaced = false;
     this.commandsUsed = 0;
     const playerNeedsPlanning = this.levelIndex === 1 || this.levelIndex === 6;
     this.planning = !this.isLab() && (!IS_PLAYER_EXPERIENCE || playerNeedsPlanning);
@@ -1356,8 +1407,9 @@ export class GameScene extends Phaser.Scene {
       (this.level.landscape?.fire ?? 0) > 0;
     this.brush = IS_PLAYER_EXPERIENCE && this.levelIndex === 1
       ? 'water'
-      : this.isLab() ? 'sand' : terrainOnlyChallenge ? 'fire' : null;
-    if (IS_PLAYER_EXPERIENCE && this.levelIndex === 2) this.sim.setSelectedSkill('blocker');
+      : IS_PLAYER_EXPERIENCE && this.levelIndex === 2
+        ? 'sand'
+        : this.isLab() ? 'sand' : terrainOnlyChallenge ? 'fire' : null;
     this.crewPlacement = null;
     this.worldTool = null;
     this.placedWorldEntities.clear();
@@ -1514,7 +1566,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openPlayerNavigation(): void {
-    if (IS_PLAYER_EXPERIENCE && this.progress.get(2).completed) {
+    if (IS_PLAYER_EXPERIENCE && this.progress.get(META_UNLOCK_LEVEL_INDEX).completed) {
       void this.openWorkshop();
       return;
     }
@@ -1578,8 +1630,8 @@ export class GameScene extends Phaser.Scene {
   private deepHintForLevel(): string {
     const hints = [
       'Order the lead crew to Bash before the dirt face; the breach releases the reservoir.',
-      'Pour into the lower FAST zone for the quickest timber lift, then release the hatch.',
-      'Hold the crowd with a Blocker, then choose a Bomber breach or a three-pour Sand ramp.',
+      'Pour once inside the glowing lock, wait for the timber to rise, then release the hatch.',
+      'Pour once on the glowing wall. The loose sand will settle into a walkable dune.',
       'Save one Basher for each of the three dirt walls; the marsh itself is safe to wade.',
       'Dig just before the steel cap so the shaft passes beneath its protected edge.',
       'Build a Sand berm over the crusher trigger before the crowd reaches the machines.',
@@ -1677,12 +1729,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private isPlayerCameraLocked(): boolean {
-    return IS_PLAYER_EXPERIENCE && this.levelIndex < 2;
+    return IS_PLAYER_EXPERIENCE && this.levelIndex < 3;
   }
 
   /** Briefly present a horizontal landmark without undoing the HUD-safe route height. */
   private focusPlayerCamera(focusX: number): void {
-    if (!IS_PLAYER_EXPERIENCE || this.levelIndex < 2 || this.levelIndex >= LEVEL_COUNT) return;
+    if (!IS_PLAYER_EXPERIENCE || this.levelIndex < 3 || this.levelIndex >= LEVEL_COUNT) return;
     if (!canScriptPlayerCameraFocus(this.minimapCameraActive, this.animClockMs, this.manualCameraUntilMs)) return;
     const camera = this.cameras.main;
     const frame = playerCameraLandmarkFrame(
@@ -1703,7 +1755,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Event pans make the smallest HUD-safe correction and always yield to the player. */
   private focusPlayerCameraEvent(x: number, y: number): void {
-    if (!IS_PLAYER_EXPERIENCE || this.levelIndex < 2 || this.levelIndex >= LEVEL_COUNT) return;
+    if (!IS_PLAYER_EXPERIENCE || this.levelIndex < 3 || this.levelIndex >= LEVEL_COUNT) return;
     if (!canScriptPlayerCameraFocus(this.minimapCameraActive, this.animClockMs, this.manualCameraUntilMs)) return;
     const camera = this.cameras.main;
     if (camera.panEffect.isRunning) return;
@@ -1781,7 +1833,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseOptions.show({
       audio: this.audioSettings,
       graphicsQuality: this.uiSettings.graphicsQuality,
-      campaignAvailable: !IS_PLAYER_EXPERIENCE || this.progress.get(2).completed,
+      campaignAvailable: !IS_PLAYER_EXPERIENCE || this.progress.get(META_UNLOCK_LEVEL_INDEX).completed,
     });
   }
 
@@ -1915,10 +1967,6 @@ export class GameScene extends Phaser.Scene {
         this.progress.markStarted();
         telemetry.emitOnce('first_input', { site: this.levelIndex + 1, tool: skill });
         telemetry.emit('tool_assigned', { site: this.levelIndex + 1, tool: skill });
-        if (this.levelIndex === 2 && skill === 'bomber' && !this.routeChoiceRecorded) {
-          this.routeChoiceRecorded = true;
-          telemetry.emit('route_choice', { site: 3, route: 'fast-charge' });
-        }
       }
       if (IS_PLAYER_EXPERIENCE && this.levelIndex === 0) {
         this.firstCommandAccepted = true;
@@ -2043,6 +2091,16 @@ export class GameScene extends Phaser.Scene {
     return TOUCH_TARGET_RADIUS_CSS * (this.scale.width / rect.width) / this.cameras.main.zoom;
   }
 
+  /** The opening bank is one forgiving command surface, not a moving-pixel test. */
+  private firstOnboardingCrew(): Lemming | null {
+    const candidates = this.sim.state.lemmings
+      .filter((crew) => crew.state === 'walker' && crew.direction === 1 && crew.x < 300)
+      .sort((a, b) => b.x - a.x);
+    return candidates[0]
+      ?? this.sim.state.lemmings.find((crew) => crew.state !== 'dead' && crew.state !== 'exited')
+      ?? null;
+  }
+
   private gestureThresholdGamePx(): number {
     const rect = this.game.canvas.getBoundingClientRect();
     return rect.width > 0
@@ -2056,7 +2114,7 @@ export class GameScene extends Phaser.Scene {
     const bySite: ReadonlyArray<readonly Skill[]> = [
       ['basher'],
       [],
-      ['blocker', 'bomber'],
+      [],
       ['basher'],
       ['digger'],
       [],
@@ -2117,8 +2175,47 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawOnboardingMarkers(): void {
-    if (!IS_PLAYER_EXPERIENCE || this.levelIndex !== 1 || !this.planning) return;
+    if (!IS_PLAYER_EXPERIENCE) return;
     const pulse = 0.62 + Math.sin(this.visualTime() * 0.006) * 0.18;
+
+    if (this.levelIndex === 0) {
+      if (!this.firstCommandAccepted) {
+        const target = this.firstOnboardingCrew();
+        if (!target) return;
+        const point = this.lemmingDisplayPoints.get(target.id) ?? target;
+        this.setpieceGraphics.lineStyle(4, 0xffd96b, pulse);
+        this.setpieceGraphics.strokeCircle(point.x, point.y + 3, 23);
+        this.setpieceGraphics.fillStyle(0xffd96b, pulse);
+        this.setpieceGraphics.fillTriangle(
+          point.x - 7,
+          point.y - 37,
+          point.x + 7,
+          point.y - 37,
+          point.x,
+          point.y - 26,
+        );
+        return;
+      }
+      if (this.sim.state.lemmings.some((crew) => crew.pendingHatchSkill === 'basher')) {
+        this.setpieceGraphics.lineStyle(3, 0xffd96b, pulse);
+        this.setpieceGraphics.strokeRoundedRect(296, 348, 36, 88, 7);
+      }
+      return;
+    }
+
+    if (this.levelIndex === 2) {
+      const visible = !this.site3SandPlaced && this.sim.state.landscape.sand > 0;
+      for (const label of this.onboardingMarkerLabels) label.setVisible(visible);
+      if (!visible) return;
+      const zone = SITE3_SAND_ZONE;
+      this.setpieceGraphics.fillStyle(WORLD_THEME.sand, 0.16);
+      this.setpieceGraphics.fillRoundedRect(zone.x, zone.y, zone.width, zone.height, 8);
+      this.setpieceGraphics.lineStyle(3, WORLD_THEME.sandLight, pulse);
+      this.setpieceGraphics.strokeRoundedRect(zone.x, zone.y, zone.width, zone.height, 8);
+      return;
+    }
+
+    if (this.levelIndex !== 1 || !this.planning) return;
     if (this.site2PourChoice !== null) {
       for (const label of this.onboardingMarkerLabels) label.setVisible(false);
       this.setpieceGraphics.lineStyle(4, 0xffd96b, pulse);
@@ -2135,8 +2232,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     for (const label of this.onboardingMarkerLabels) label.setVisible(true);
-    for (const [index, zone] of SITE2_POUR_ZONES.entries()) {
-      const color = index === 0 ? 0x6ae1ff : 0x78ffd6;
+    for (const zone of SITE2_POUR_ZONES) {
+      const color = 0x6ae1ff;
       this.setpieceGraphics.fillStyle(color, 0.14);
       this.setpieceGraphics.fillRoundedRect(zone.x, zone.y, zone.width, zone.height, 7);
       this.setpieceGraphics.lineStyle(3, color, pulse);

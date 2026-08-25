@@ -81,9 +81,9 @@ guard fail, even if the developer forgets to add a standalone test.
 
 Keep extra tests where a level's identity depends on genuine solution variety:
 
-- Level 3: sand-ramp solution wins without sacrificing a bomber.
+- Level 3: one marked sand pour creates a ramp; the no-pour control remains blocked.
 - Level 6: burying the crusher reduces trap losses versus the bare mob rush.
-- Level 2: the marked full-width pour raises the bridge and wins; the no-pour
+- Level 2: the single marked pour raises the bridge and wins; the no-pour
   control cannot meet quota.
 - Level 7: a no-fire control saves nobody; the canonical setup consumes both charges.
 - Level 9: a no-skill control loses the whole crew at the sheer drop; every

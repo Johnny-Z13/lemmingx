@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GameSimulation } from '../src/sim/GameSimulation';
 import { createLevelAt, LEVEL_COUNT, PROTOTYPE_LEVEL_INDICES, SAND_LAB_INDEX } from '../src/levels';
 import { MATERIAL } from '../src/sim/Terrain';
+import { SITE2_POUR_ZONES } from '../src/onboarding/site2Pour';
+import { SITE3_SAND_ZONE } from '../src/onboarding/site3Sand';
 
 /**
  * Solvability guards. Each level ships with a known scripted solution; if a sim
@@ -133,8 +135,8 @@ describe('Level roster', () => {
     }
   });
 
-  it('locks the first two rooms symmetrically and makes level 3 the first scrolling stage', () => {
-    for (const index of [0, 1]) {
+  it('locks the first three rooms symmetrically and makes level 4 the first scrolling stage', () => {
+    for (const index of [0, 1, 2]) {
       const level = createLevelAt(index);
       const hatchMargin = level.spawn.x;
       const exitMargin = level.width - (level.exit.x + level.exit.width / 2);
@@ -142,7 +144,7 @@ describe('Level roster', () => {
       expect(level.height).toBe(540);
       expect(exitMargin).toBe(hatchMargin);
     }
-    expect(createLevelAt(2).width).toBeGreaterThan(960);
+    expect(createLevelAt(3).width).toBeGreaterThan(960);
   });
 
   it('registers exactly one canonical solvability script per campaign level', () => {
@@ -246,9 +248,13 @@ describe('Level roster', () => {
 
   solvabilityIt(1, 'Float the Way', 'a marked water stroke lifts the timber bridge', () => {
     const sim = run(1, () => {}, (s) => {
-      for (const x of [426, 438, 450, 462, 474, 486, 498, 510, 522, 534]) {
-        expect(s.paintLandscape(x, 390, 16, 'water')).toBe(true);
-      }
+      const zone = SITE2_POUR_ZONES[0];
+      expect(s.paintLandscape(
+        zone.x + zone.width / 2,
+        zone.y + zone.height / 2,
+        zone.paintRadius,
+        'water',
+      )).toBe(true);
     });
     expectWon(sim);
     expect(sim.state.lost).toBe(0);
@@ -260,47 +266,24 @@ describe('Level roster', () => {
     expect(sim.state.saved).toBeLessThan(sim.level.targetSaved);
   });
 
-  solvabilityIt(2, 'Hold the Line', 'a blocker-bomber at the wall face breaches it', () => {
-    let blasted = false;
-    const sim = run(2, (s) => {
-      for (const l of s.state.lemmings) {
-        if (!blasted && l.state === 'walker' && l.direction === 1 && l.x > 548 && l.x < 554) {
-          if (s.assignSkill(l.id, 'blocker')) {
-            s.assignSkill(l.id, 'bomber');
-            blasted = true;
-          }
-        }
-      }
-    });
-    expectWon(sim);
-    expect(sim.state.lost).toBeGreaterThanOrEqual(1); // the volunteer
-  });
-
-  it('level 3 (Hold the Line) — sand charges ramp the wall, no lives spent', () => {
-    let poured = 0;
-    let blockerId: number | null = null;
-    let blockedAt = 0;
-    let released = false;
-    const sim = run(2, (s) => {
-      if (blockerId === null) {
-        const walker = s.state.lemmings.find(
-          (lemming) => lemming.state === 'walker' && lemming.direction === 1 && lemming.x > 520 && lemming.x < 530,
-        );
-        if (walker && s.assignSkill(walker.id, 'blocker')) {
-          blockerId = walker.id;
-          blockedAt = s.state.timeMs;
-        }
-      }
-      if (blockerId !== null && poured < 3 && s.state.timeMs > blockedAt + 200 + poured * 400) {
-        if (s.paintLandscape(564, 392, 16, 'sand')) poured += 1;
-      }
-      if (blockerId !== null && poured === 3 && !released && s.state.timeMs > blockedAt + 1800) {
-        released = s.assignSkill(blockerId, 'blocker');
-      }
+  solvabilityIt(2, 'Shape the Way', 'one marked sand pour slumps into a ramp', () => {
+    const zone = SITE3_SAND_ZONE;
+    const sim = run(2, () => {}, (s) => {
+      expect(s.paintLandscape(
+        zone.x + zone.width / 2,
+        zone.y + zone.height / 2,
+        zone.paintRadius,
+        'sand',
+      )).toBe(true);
     });
     expectWon(sim);
     expect(sim.state.lost).toBe(0);
-    expect(released).toBe(true);
+  });
+
+  it('level 3 (Shape the Way) — the unpainted wall blocks the quota', () => {
+    const sim = run(2, () => {});
+    expect(sim.state.outcome).not.toBe('won');
+    expect(sim.state.saved).toBeLessThan(sim.level.targetSaved);
   });
 
   solvabilityIt(3, 'The Long March', 'bash all three walls and wade the marsh', () => {

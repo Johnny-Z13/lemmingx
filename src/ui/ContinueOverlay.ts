@@ -11,6 +11,8 @@ export interface ContinueOverlayView {
 /** Returning-player gate: one primary action into the next unsolved rescue. */
 export class ContinueOverlay {
   private readonly root: HTMLDivElement;
+  private readonly kicker: HTMLSpanElement;
+  private readonly vignette: HTMLDivElement;
   private readonly nextLabel: HTMLParagraphElement;
   private readonly returnLabel: HTMLParagraphElement;
   private readonly workshopButton: HTMLButtonElement;
@@ -32,6 +34,8 @@ export class ContinueOverlay {
         <p class="continue-overlay__return"></p>
         <div class="continue-overlay__actions"></div>
       </section>`;
+    this.kicker = this.root.querySelector('.continue-overlay__kicker') as HTMLSpanElement;
+    this.vignette = this.root.querySelector('.continue-overlay__vignette') as HTMLDivElement;
     this.nextLabel = this.root.querySelector('.continue-overlay__next') as HTMLParagraphElement;
     this.returnLabel = this.root.querySelector('.continue-overlay__return') as HTMLParagraphElement;
     const actions = this.root.querySelector('.continue-overlay__actions') as HTMLDivElement;
@@ -49,12 +53,16 @@ export class ContinueOverlay {
   }
 
   show(view: ContinueOverlayView): void {
+    this.kicker.textContent = view.metaUnlocked ? 'The Workshop kept moving' : 'Rescue in progress';
+    this.vignette.hidden = !view.metaUnlocked;
     this.nextLabel.textContent = `Next rescue: ${view.levelName}`;
-    this.returnLabel.textContent = view.awaySalvage > 0
-      ? `${view.awayHours}h away · ${view.awaySalvage} Salvage produced · ${view.salvage} ready`
-      : `${view.rescuedTotal} crew home · ${view.workshopBuilt}/6 projects built · ${view.salvage} Salvage`;
+    this.returnLabel.textContent = view.metaUnlocked
+      ? view.awaySalvage > 0
+        ? `${view.awayHours}h away · ${view.awaySalvage} Salvage produced · ${view.salvage} ready`
+        : `${view.rescuedTotal} crew home · ${view.workshopBuilt}/6 projects built · ${view.salvage} Salvage`
+      : `${view.rescuedTotal} crew already safe.`;
     this.workshopButton.hidden = !view.metaUnlocked;
-    this.root.classList.toggle('has-away-change', view.awaySalvage > 0);
+    this.root.classList.toggle('has-away-change', view.metaUnlocked && view.awaySalvage > 0);
     this.root.hidden = false;
     (this.root.querySelector('.continue-overlay__primary') as HTMLButtonElement).focus({ preventScroll: true });
   }

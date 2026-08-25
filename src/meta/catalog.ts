@@ -106,7 +106,7 @@ export interface DailyRescueDefinition {
 const DAILY_BASES = [
   { baseSite: 0, name: 'Floodgate Shift' },
   { baseSite: 1, name: 'Timber Lock' },
-  { baseSite: 2, name: 'Thin Wall' },
+  { baseSite: 2, name: 'Sand Wall' },
   { baseSite: 3, name: 'Long March' },
   { baseSite: 4, name: 'Steel Cut' },
   { baseSite: 6, name: 'Fire Doors' },

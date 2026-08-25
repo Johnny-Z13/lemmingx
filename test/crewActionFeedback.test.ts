@@ -12,7 +12,7 @@ describe('CrewActionFeedback', () => {
     expect(feedback.current(1500)).toBeNull();
 
     feedback.show('missed-pour', 1600);
-    expect(feedback.current(1600)).toBe('POUR INSIDE A GLOWING TARGET');
+    expect(feedback.current(1600)).toBe('POUR INSIDE THE GLOW');
 
     feedback.show('accepted', 2000);
     expect(feedback.current(2000)).toBe('ORDER SET — BASHER FIRES AT THE DAM');

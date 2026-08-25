@@ -76,7 +76,7 @@ export interface MinimapData {
 export interface HudView {
   paused: boolean;
   planning: boolean;
-  /** The first expedition withholds time controls until the first order lands. */
+  /** The opening site withholds time controls until the first order lands. */
   showSpeed: boolean;
   /** Some onboarding sites hide release until their world choice lands. */
   showStart: boolean;
@@ -93,7 +93,7 @@ export interface HudView {
   objective: string;
   hint: string;
   hasNextLevel: boolean;
-  /** Player meta navigation remains hidden until the first Expedition ends. */
+  /** Player meta navigation and score currencies stay hidden through onboarding. */
   showWorkshop: boolean;
   signalLampActive: boolean;
   deeperHint: string;
@@ -815,12 +815,12 @@ export class Hud {
       state.timeRemainingMs !== null
         ? `<span class="hud__timer${state.timeRemainingMs < 15000 ? ' is-low' : ''}">⏱ ${formatTime(state.timeRemainingMs)}</span>`
         : '';
-    const salvage = view.salvage > 0
+    const salvage = view.showWorkshop && view.salvage > 0
       ? `<span class="hud__stat hud__salvage">Salvage <strong>${view.salvage}</strong></span>`
       : '';
     this.statusBar.innerHTML = this.playerBuild && !this.freePlay
       ? `<span class="hud__level">${view.levelName}</span>` +
-        `<span class="hud__stat">Quota <strong>${state.saved}/${state.targetSaved}</strong></span>` +
+        `<span class="hud__stat">Saved <strong>${state.saved}/${state.targetSaved}</strong></span>` +
         salvage +
         timer
       : this.freePlay
@@ -964,19 +964,31 @@ export class Hud {
       : state.lost > state.totalLemmings - state.targetSaved
         ? 'Too many crew were lost.'
         : 'The route was still blocked.';
-    this.overlay.hidden = false;
-    this.overlay.innerHTML = `
-      <div class="hud__panel ${won ? 'is-win' : 'is-lose'}">
-        <h1>${won ? 'Site Secured!' : 'Route Failed'}</h1>
-        <p class="hud__panel-pct">${pct}%</p>
-        <p class="hud__panel-sub">${won ? 'You met the rescue quota.' : failureReason}</p>
-        ${!won && view.signalLampActive ? `<p class="hud__panel-signal">SIGNAL LAMP · ${view.hint}</p>` : ''}
-        <div class="hud__panel-stats">
-          <span>Saved <strong>${state.saved}/${state.totalLemmings}</strong></span>
+    const onboardingResult = this.playerBuild && !view.showWorkshop;
+    const heading = onboardingResult
+      ? won ? 'Route Clear!' : 'Try That Again'
+      : won ? 'Site Secured!' : 'Route Failed';
+    const score = onboardingResult ? '' : `<p class="hud__panel-pct">${pct}%</p>`;
+    const summary = onboardingResult && won
+      ? `${state.saved} crew reached safety.`
+      : won ? 'You met the rescue quota.' : failureReason;
+    const stats = onboardingResult
+      ? `<span>Saved <strong>${state.saved}/${state.totalLemmings}</strong></span>` +
+        (state.lost > 0 ? `<span>Lost <strong>${state.lost}</strong></span>` : '')
+      : `<span>Saved <strong>${state.saved}/${state.totalLemmings}</strong></span>
           <span>Target <strong>${state.targetSaved}</strong></span>
           <span>Lost <strong>${state.lost}</strong></span>
           <span>Salvage <strong>${view.salvage}</strong></span>
-          <span>Atlas <strong>${view.atlasFound}/${view.atlasTotal}</strong></span>
+          <span>Atlas <strong>${view.atlasFound}/${view.atlasTotal}</strong></span>`;
+    this.overlay.hidden = false;
+    this.overlay.innerHTML = `
+      <div class="hud__panel ${won ? 'is-win' : 'is-lose'}">
+        <h1>${heading}</h1>
+        ${score}
+        <p class="hud__panel-sub">${summary}</p>
+        ${!won && view.signalLampActive ? `<p class="hud__panel-signal">SIGNAL LAMP · ${view.hint}</p>` : ''}
+        <div class="hud__panel-stats">
+          ${stats}
         </div>
         <div class="hud__panel-actions"></div>
       </div>`;

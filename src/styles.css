@@ -1634,6 +1634,12 @@ input:focus-visible {
   display: none;
 }
 
+/* Numeric hotkeys look like a second stock counter in portal-sized HUDs. The
+   keyboard bindings still work; the player belt only shows the action + stock. */
+.hud--player .hud__hotkey {
+  display: none;
+}
+
 .hud--player .hud__tool,
 .hud--player .hud__tools--terrain .hud__tool,
 .hud--player .hud__bar .hud__btn {

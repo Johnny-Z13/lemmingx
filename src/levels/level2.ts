@@ -3,9 +3,9 @@ import type { LevelDefinition } from '../sim/types';
 
 /**
  * Level 2 — "Float the Way".
- * Water is the only active tool. A broad marked hydraulic lock sits between
+ * Water is the only active tool. One broad marked hydraulic lock sits between
  * the two banks: fill it while the hatch is closed, watch the timber rise to
- * the waterline, then explicitly start the run.
+ * the waterline, then release the crew.
  */
 export function createLevel2(): LevelDefinition {
   const terrain = new Terrain(960, 540, 6);
@@ -18,8 +18,8 @@ export function createLevel2(): LevelDefinition {
 
   return {
     name: 'Float the Way',
-    objective: 'Fill the blue lock until the timber bridge rises to both banks.',
-    hint: 'Pour Water across the glowing lock, watch it level out, then press Start.',
+    objective: 'Pour water into the lock and raise the timber bridge.',
+    hint: 'One pour is enough. Watch the water level out, then release the crew.',
     width: 960,
     height: 540,
     spawn: { x: 80, y: 410 },
@@ -32,7 +32,7 @@ export function createLevel2(): LevelDefinition {
     targetSaved: 6,
     caSeed: 22,
     openToolbox: false,
-    landscape: { water: 10 },
+    landscape: { water: 1 },
     skills: {
       climber: 0,
       floater: 0,

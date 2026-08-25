@@ -4,20 +4,18 @@ import { createLevel2 } from '../src/levels/level2';
 import { GameSimulation } from '../src/sim/GameSimulation';
 
 describe('Site 2 pour targets', () => {
-  it('provides two broad, non-overlapping choices with different outcomes', () => {
-    expect(SITE2_POUR_ZONES).toHaveLength(2);
-    const [quick, high] = SITE2_POUR_ZONES;
-    expect(site2PourZoneAt(quick.x + quick.width / 2, quick.y + quick.height / 2)?.id).toBe('quick-lift');
-    expect(site2PourZoneAt(high.x + high.width / 2, high.y + high.height / 2)?.id).toBe('high-water');
-    expect(quick.paintRadius).not.toBe(high.paintRadius);
-    expect(quick.width).toBeGreaterThanOrEqual(44);
-    expect(high.width).toBeGreaterThanOrEqual(44);
+  it('provides one broad, unmistakable hydraulic target', () => {
+    expect(SITE2_POUR_ZONES).toHaveLength(1);
+    const [lock] = SITE2_POUR_ZONES;
+    expect(site2PourZoneAt(lock.x + lock.width / 2, lock.y + lock.height / 2)?.id).toBe('hydraulic-lock');
+    expect(lock.width).toBeGreaterThanOrEqual(72);
+    expect(lock.height).toBeGreaterThanOrEqual(72);
   });
 
   it('rejects imprecise painting outside the authored lock without consuming a choice', () => {
     expect(site2PourZoneAt(420, 430)).toBeNull();
-    expect(site2PourZoneAt(540, 430)).toBeNull();
-    expect(site2PourZoneAt(470, 410)).toBeNull();
+    expect(site2PourZoneAt(560, 430)).toBeNull();
+    expect(site2PourZoneAt(450, 410)).toBeNull();
   });
 
   for (const zone of SITE2_POUR_ZONES) {
